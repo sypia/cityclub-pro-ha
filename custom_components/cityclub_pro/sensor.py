@@ -14,12 +14,17 @@ from . import EntreeCityClub
 from .const import AVANCE_DEFAUT, CONF_AVANCE
 from .coordinator import Seance
 from .entite import EntiteCityClub
+from .lecture import HeureLecture, Lecture
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: EntreeCityClub, ajouter: AddEntitiesCallback) -> None:
     c = entry.runtime_data.coordinateur
     avance = int(entry.options.get(CONF_AVANCE, AVANCE_DEFAUT))
-    ajouter([ProchaineSeance(c, "prochaine_seance"), ProchainPrechauffage(c, "prochain_prechauffage", avance)])
+    ajouter([
+        ProchaineSeance(c, "prochaine_seance"), ProchainPrechauffage(c, "prochain_prechauffage", avance),
+        Lecture(c, "lecture"), HeureLecture(c, "debut_film", "debut_film"),
+        HeureLecture(c, "generique", "generique"), HeureLecture(c, "fin_lecture", "fin"),
+    ])
 
 
 def blocs_chauffage(seances: list[Seance], avance: int) -> list[tuple[datetime, datetime]]:

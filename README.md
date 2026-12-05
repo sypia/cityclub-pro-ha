@@ -8,6 +8,7 @@ Intégration qui relie Home Assistant au site pro du Cinéma CityClub (outil **S
 - **Prochain préchauffage** : début de la prochaine période de chauffage.
 - **Boutons de la page Salle** : l'intégration crée son propre webhook. Avec Home Assistant Cloud (Nabu Casa), elle crée son adresse publique et l'envoie au site. Chaque appui déclenche l'événement `cityclub_pro_action`.
 - **États sur le site** : les entités choisies dans les options sont affichées sur la page Salle.
+- **Lecture en cours** (serveur de la salle, lu sur le TMS par le relais cabine) : capteur « Lecture » (en lecture, en pause, arrêté) avec la playlist et le film, et trois heures : « Début du film » (première cue Salle OFF ou RELAX de la playlist), « Générique » (cue Salle DIA ou ON dans la seconde moitié du film, ou marqueur de fin du TMS) et « Fin de la lecture ». Pendant une lecture, l'intégration relit le site chaque minute.
 
 Aucun secret n'est dans ce dépôt : l'adresse du site et la clé sont saisies dans Home Assistant.
 
@@ -61,3 +62,19 @@ actions:
 ```
 
 Les identifiants des entités dépendent de la langue de Home Assistant au moment de l'installation : vérifier dans Paramètres > Entités.
+
+Projecteur du hall : éteint au début du film, rallumé au générique (vérifier les identifiants des entités dans Paramètres > Entités ; ceux-ci sont ceux d'une installation en français) :
+
+```yaml
+alias: CityClub pro – projecteur du hall
+triggers:
+  - trigger: time
+    at: sensor.cityclub_debut_du_film
+    id: film
+  - trigger: time
+    at: sensor.cityclub_generique
+    id: generique
+actions:
+  - action: "{{ 'switch.turn_off' if trigger.id == 'film' else 'switch.turn_on' }}"
+    target: { entity_id: switch.projecteur_hall }
+```

@@ -54,6 +54,24 @@
       },
       "prochain_prechauffage": {
         "name": "Prochain préchauffage"
+      },
+      "lecture": {
+        "name": "Lecture",
+        "state": {
+          "lecture": "En lecture",
+          "pause": "En pause",
+          "arret": "Arrêté",
+          "inconnu": "Inconnu"
+        }
+      },
+      "debut_film": {
+        "name": "Début du film"
+      },
+      "generique": {
+        "name": "Générique"
+      },
+      "fin_lecture": {
+        "name": "Fin de la lecture"
       }
     },
     "binary_sensor": {

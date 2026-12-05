@@ -54,6 +54,24 @@
       },
       "prochain_prechauffage": {
         "name": "Next preheating"
+      },
+      "lecture": {
+        "name": "Playback",
+        "state": {
+          "lecture": "Playing",
+          "pause": "Paused",
+          "arret": "Stopped",
+          "inconnu": "Unknown"
+        }
+      },
+      "debut_film": {
+        "name": "Film start"
+      },
+      "generique": {
+        "name": "End credits"
+      },
+      "fin_lecture": {
+        "name": "Playback end"
       }
     },
     "binary_sensor": {
