@@ -90,13 +90,13 @@ class CoordinateurCP750(DataUpdateCoordinator[dict]):
         }
 
     async def envoyer(self, texte: str) -> None:
-        """Envoie une commande puis relit l'état (une demi-seconde plus tard, comme Node-RED)."""
+        """Envoie une commande puis relit l'état aussitôt (le site attend la réponse pour afficher le vrai volume)."""
         try:
             await self.cp.commande(texte)
         except ErreurCP750 as err:
             _LOGGER.warning("CP750 : « %s » pas envoyé (%s)", texte, err)
             raise
-        await asyncio.sleep(0.5)
+        await asyncio.sleep(0.2)
         await self.async_refresh()
 
     async def volume(self, fader: int) -> None:
