@@ -12,7 +12,7 @@ from homeassistant.core import callback
 from homeassistant.helpers import selector
 
 from .api import ErreurCle, ErreurSite, SitePro
-from .const import AVANCE_DEFAUT, CONF_AVANCE, CONF_CLE, CONF_CP750, CONF_ENTITES, CONF_URL, CP750_DEFAUT, DOMAIN, URL_DEFAUT
+from .const import AVANCE_DEFAUT, CONF_AVANCE, CONF_CLE, CONF_CP750, CONF_ENTITES, CONF_MATRICE, CONF_URL, CP750_DEFAUT, MATRICE_DEFAUT, DOMAIN, URL_DEFAUT
 
 
 async def _verifier(hass, url: str, cle: str) -> str | None:
@@ -79,6 +79,7 @@ class OptionsCityClub(OptionsFlow):
     async def async_step_init(self, saisie: dict[str, Any] | None = None) -> ConfigFlowResult:
         if saisie is not None:
             saisie.setdefault(CONF_CP750, "")   # champ vidé : plus de pilotage du CP750
+            saisie.setdefault(CONF_MATRICE, "")
             return self.async_create_entry(data=saisie)
         o = self.config_entry.options
         schema = vol.Schema({
@@ -89,5 +90,6 @@ class OptionsCityClub(OptionsFlow):
                 selector.NumberSelectorConfig(min=0, max=360, step=5, unit_of_measurement="min", mode=selector.NumberSelectorMode.BOX)
             ),
             vol.Optional(CONF_CP750, description={"suggested_value": o.get(CONF_CP750, CP750_DEFAUT)}): str,
+            vol.Optional(CONF_MATRICE, description={"suggested_value": o.get(CONF_MATRICE, MATRICE_DEFAUT)}): str,
         })
         return self.async_show_form(step_id="init", data_schema=schema)

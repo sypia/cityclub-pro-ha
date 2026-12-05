@@ -8,6 +8,9 @@
 - Envoie au site l'état de quelques entités choisies (température, chauffage…).
 - Pilote le processeur son Dolby CP750 en direct (volume, entrée), aussi depuis les boutons du site
   (actions cp750_plus, cp750_moins, cp750_dcp, cp750_hdmi, cp750_volume_38…).
+- Pilote la matrice HDMI (une entrée par sortie : hall, bar, salle, cabine ; préréglage 1),
+  aussi depuis le site (actions matrice_hall_03, matrice_preset…).
+- Envoie au site le volume, l'entrée du son et les sorties de la matrice dès qu'ils changent.
 """
 
 from __future__ import annotations
@@ -27,9 +30,10 @@ from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.helpers.event import async_call_later, async_track_state_change_event
 
 from .api import ErreurSite, SitePro
-from .const import CONF_CLE, CONF_CP750, CONF_ENTITES, CONF_URL, CONF_WEBHOOK_ID, CP750_DEFAUT, CP750_PORT, DOMAIN, EVENEMENT_ACTION
+from .const import CONF_CLE, CONF_CP750, CONF_ENTITES, CONF_URL, CONF_WEBHOOK_ID, CP750_DEFAUT, CP750_PORT, CONF_MATRICE, MATRICE_DEFAUT, MATRICE_PORT, DOMAIN, EVENEMENT_ACTION
 from .coordinator import CoordinateurSeances
 from .cp750 import CP750, CoordinateurCP750, ErreurCP750
+from .matrice import SORTIES, CoordinateurMatrice, ErreurMatrice, Matrice
 
 _LOGGER = logging.getLogger(__name__)
 PLATFORMS = [Platform.CALENDAR, Platform.SENSOR, Platform.BINARY_SENSOR, Platform.NUMBER, Platform.SELECT, Platform.BUTTON]
@@ -43,6 +47,7 @@ class Donnees:
     coordinateur: CoordinateurSeances
     site: SitePro
     cp750: CoordinateurCP750 | None = None
+    matrice: CoordinateurMatrice | None = None
     fin: list[Callable[[], None]] = field(default_factory=list)
 
 
@@ -60,6 +65,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: EntreeCityClub) -> bool:
         h, _, p = hote.partition(":")   # « hôte » ou « hôte:port »
         entry.runtime_data.cp750 = CoordinateurCP750(hass, entry, CP750(h, int(p) if p.isdigit() else CP750_PORT))
         await entry.runtime_data.cp750.async_refresh()   # sans bloquer le démarrage si le CP750 ne répond pas
+    hote = str(entry.options.get(CONF_MATRICE, MATRICE_DEFAUT)).strip()
+    if hote:
+        h, _, p = hote.partition(":")
+        entry.runtime_data.matrice = CoordinateurMatrice(hass, entry, Matrice(h, int(p) if p.isdigit() else MATRICE_PORT))
+        await entry.runtime_data.matrice.async_refresh()
 
     # Webhook propre à l'intégration (identifiant créé à l'installation)
     webhook_id = entry.data.get(CONF_WEBHOOK_ID)
@@ -78,6 +88,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: EntreeCityClub) -> bool:
     entry.async_on_unload(entry.add_update_listener(_options_changees))
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     _suivre_entites(hass, entry)   # après les plateformes : leurs entités existent déjà
+    _pousser_appareils(hass, entry)
     return True
 
 
@@ -118,6 +129,8 @@ async def _recevoir_action(hass: HomeAssistant, entry: EntreeCityClub, request: 
     )
     if action.startswith("cp750_"):
         return await _action_cp750(entry, action)
+    if action.startswith("matrice_"):
+        return await _action_matrice(entry, action)
     return web.Response(status=200)
 
 
@@ -195,3 +208,52 @@ def _suivre_entites(hass: HomeAssistant, entry: EntreeCityClub) -> None:
     if entites:
         entry.runtime_data.fin.append(async_track_state_change_event(hass, entites, changement))
     entry.async_create_background_task(hass, envoyer(), "cityclub_pro_etats")
+
+
+async def _action_matrice(entry: EntreeCityClub, action: str) -> web.Response:
+    """Actions du site pour la matrice (matrice_hall_03, matrice_preset, matrice_lire) ; la réponse donne les sorties après la commande."""
+    c = entry.runtime_data.matrice
+    if c is None:
+        return web.json_response({"erreur": "Matrice pas réglée dans l'intégration"}, status=503)
+    try:
+        if action == "matrice_preset":
+            await c.preset()
+        elif action == "matrice_lire":
+            await c.async_refresh()
+        elif (m := re.fullmatch(r"matrice_([a-z]+)_(\d{2})", action)) and m.group(1) in SORTIES:
+            await c.choisir(m.group(1), m.group(2))
+        else:
+            return web.json_response({"erreur": "action inconnue"}, status=400)
+    except ValueError:
+        return web.json_response({"erreur": "Entrée pas permise sur cette sortie."}, status=400)
+    except ErreurMatrice:
+        return web.json_response({"erreur": "La matrice ne répond pas."}, status=502)
+    return web.json_response({"sorties": c.data or {}})
+
+
+def _pousser_appareils(hass: HomeAssistant, entry: EntreeCityClub) -> None:
+    """Envoie au site le son et la matrice dès qu'ils changent (réglés en cabine, dans l'appli ou depuis le site)."""
+    deja: dict[str, Any] = {}
+
+    def suivre(nom: str, coord: Any) -> None:
+        @callback
+        def maj() -> None:
+            if not coord.last_update_success or not coord.data or deja.get(nom) == coord.data:
+                return
+            deja[nom] = dict(coord.data)
+
+            async def envoyer() -> None:
+                try:
+                    await entry.runtime_data.site.envoyer(**{nom: deja[nom]})
+                except ErreurSite as err:
+                    _LOGGER.debug("%s pas envoyé au site : %s", nom, err)
+
+            entry.async_create_background_task(hass, envoyer(), f"cityclub_pro_{nom}")
+
+        entry.runtime_data.fin.append(coord.async_add_listener(maj))
+        maj()
+
+    if entry.runtime_data.cp750:
+        suivre("son", entry.runtime_data.cp750)
+    if entry.runtime_data.matrice:
+        suivre("matrice", entry.runtime_data.matrice)

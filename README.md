@@ -32,6 +32,18 @@ L'intégration pilote le CP750 en direct, en TCP (port 61408), sans Node-RED :
 
 Désactiver le flux Node-RED du CP750 en même temps : le CP750 n'a peut-être pas envie de deux clients à la fois.
 
+## Matrice HDMI
+
+Même principe que le son, en Telnet (port 23) :
+
+- appareil « Matrice HDMI » : un menu par sortie (Hall, Bar, Salle, Cabine), chacun avec ses entrées permises, et un bouton « Préréglage 1 » ;
+- relecture (STATUS) toutes les minutes et juste après chaque commande ;
+- adresse réglable dans les options (10.112.217.124 par défaut, vide pour couper) ;
+- actions du site : `matrice_hall_03`, `matrice_preset`… ;
+- le son et la matrice sont envoyés au site dès qu'ils changent.
+
+Désactiver le flux Node-RED « Matrice HDMI » en même temps.
+
 ## Exemples d'automatisations
 
 Bouton de test : notification sur le téléphone (remplacer `notify.mobile_app_ton_telephone` par le service de ton téléphone).

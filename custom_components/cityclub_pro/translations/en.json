@@ -34,12 +34,14 @@
         "data": {
           "entites": "Entities shown on the site's Salle page",
           "avance": "Preheating before each screening",
-          "cp750": "CP750 sound processor address"
+          "cp750": "CP750 sound processor address",
+          "matrice": "HDMI matrix address"
         },
         "data_description": {
           "entites": "Their state is sent to the site 10 seconds after each change.",
           "avance": "The “Heating requested” sensor turns on this many minutes before a screening starts and off when it ends.",
-          "cp750": "IP address of the Dolby CP750 (port 61408). Empty: no sound control."
+          "cp750": "IP address of the Dolby CP750 (port 61408). Empty: no sound control.",
+          "matrice": "IP address of the matrix (Telnet, port 23). Empty: no control."
         }
       }
     }
@@ -94,6 +96,18 @@
           "DCP": "DCP",
           "HDMI": "HDMI"
         }
+      },
+      "matrice_hall": {
+        "name": "Hall"
+      },
+      "matrice_bar": {
+        "name": "Bar"
+      },
+      "matrice_salle": {
+        "name": "Cinema"
+      },
+      "matrice_cabine": {
+        "name": "Booth"
       }
     },
     "button": {
@@ -102,6 +116,9 @@
       },
       "volume_moins": {
         "name": "Volume down"
+      },
+      "matrice_preset": {
+        "name": "Preset 1"
       }
     }
   }
