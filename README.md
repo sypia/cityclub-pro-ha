@@ -1,0 +1,63 @@
+# CityClub pro pour Home Assistant
+
+Intégration qui relie Home Assistant au site pro du Cinéma CityClub (outil **Salle**).
+
+- **Séances** : calendrier des 7 prochains jours (privées comprises), lu sur le site toutes les 5 minutes.
+- **Prochaine séance** : capteur horodaté, avec titre, billets vendus, jauge, rubriques et séance privée en attributs.
+- **Chauffage demandé** : capteur allumé de « début − avance » jusqu'à la fin de chaque séance (les séances rapprochées sont fusionnées). L'avance se règle dans les options (90 minutes par défaut).
+- **Prochain préchauffage** : début de la prochaine période de chauffage.
+- **Boutons de la page Salle** : l'intégration crée son propre webhook. Avec Home Assistant Cloud (Nabu Casa), elle crée son adresse publique et l'envoie au site. Chaque appui déclenche l'événement `cityclub_pro_action`.
+- **États sur le site** : les entités choisies dans les options sont affichées sur la page Salle.
+
+Aucun secret n'est dans ce dépôt : l'adresse du site et la clé sont saisies dans Home Assistant.
+
+## Installation (HACS)
+
+1. HACS > menu ⋮ > Dépôts personnalisés : ajouter `https://github.com/sypia/cityclub-pro-ha`, type **Intégration**.
+2. Télécharger « CityClub pro », puis redémarrer Home Assistant.
+3. Sur le site pro : Salle > Réglages > **Créer la clé**. Copier la clé (affichée une seule fois).
+4. Home Assistant : Paramètres > Appareils et services > Ajouter une intégration > **CityClub pro**. Coller la clé.
+
+Home Assistant Cloud doit être connecté pour que les boutons arrivent. Le site garde l'adresse IP d'où Home Assistant l'appelle : c'est ainsi qu'il sait qui est au cinéma.
+
+## Exemples d'automatisations
+
+Bouton de test : notification sur le téléphone (remplacer `notify.mobile_app_ton_telephone` par le service de ton téléphone).
+
+```yaml
+alias: CityClub pro – bouton de test
+triggers:
+  - trigger: event
+    event_type: cityclub_pro_action
+    event_data:
+      action: test
+actions:
+  - action: notify.mobile_app_ton_telephone
+    data:
+      title: CityClub pro
+      message: "Bouton de test appuyé par {{ trigger.event.data.par }}"
+```
+
+Chauffage de la salle (remplacer `climate.salle` par l'entité réelle) :
+
+```yaml
+alias: CityClub pro – chauffage des séances
+triggers:
+  - trigger: state
+    entity_id: binary_sensor.cityclub_chauffage_demande
+actions:
+  - if:
+      - condition: state
+        entity_id: binary_sensor.cityclub_chauffage_demande
+        state: "on"
+    then:
+      - action: climate.set_hvac_mode
+        target: { entity_id: climate.salle }
+        data: { hvac_mode: heat }
+    else:
+      - action: climate.set_hvac_mode
+        target: { entity_id: climate.salle }
+        data: { hvac_mode: "off" }
+```
+
+Les identifiants des entités dépendent de la langue de Home Assistant au moment de l'installation : vérifier dans Paramètres > Entités.

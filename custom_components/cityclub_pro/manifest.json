@@ -1,0 +1,19 @@
+{
+  "domain": "cityclub_pro",
+  "name": "CityClub pro",
+  "after_dependencies": [
+    "cloud"
+  ],
+  "codeowners": [
+    "@sypia"
+  ],
+  "config_flow": true,
+  "dependencies": [
+    "webhook"
+  ],
+  "documentation": "https://github.com/sypia/cityclub-pro-ha",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/sypia/cityclub-pro-ha/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}

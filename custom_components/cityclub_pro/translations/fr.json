@@ -1,0 +1,65 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "CityClub pro",
+        "description": "Crée la clé dans le site pro : Salle > Réglages > Clé de Home Assistant.",
+        "data": {
+          "url": "Adresse du site pro",
+          "cle": "Clé de Home Assistant"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Nouvelle clé",
+        "description": "Le site refuse l'ancienne clé. Crée-en une nouvelle dans Salle > Réglages et colle-la ici.",
+        "data": {
+          "cle": "Clé de Home Assistant"
+        }
+      }
+    },
+    "error": {
+      "cle_refusee": "Le site refuse cette clé.",
+      "injoignable": "Le site ne répond pas.",
+      "https_requis": "L'adresse doit commencer par https://"
+    },
+    "abort": {
+      "already_configured": "Ce site est déjà relié.",
+      "reauth_successful": "Nouvelle clé enregistrée."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Options",
+        "data": {
+          "entites": "Entités affichées sur la page Salle du site",
+          "avance": "Préchauffage avant chaque séance"
+        },
+        "data_description": {
+          "entites": "Leur état est envoyé au site 10 secondes après chaque changement.",
+          "avance": "Le capteur « Chauffage demandé » s'allume ce nombre de minutes avant le début d'une séance et s'éteint à la fin."
+        }
+      }
+    }
+  },
+  "entity": {
+    "calendar": {
+      "seances": {
+        "name": "Séances"
+      }
+    },
+    "sensor": {
+      "prochaine_seance": {
+        "name": "Prochaine séance"
+      },
+      "prochain_prechauffage": {
+        "name": "Prochain préchauffage"
+      }
+    },
+    "binary_sensor": {
+      "chauffage_demande": {
+        "name": "Chauffage demandé"
+      }
+    }
+  }
+}

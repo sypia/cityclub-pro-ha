@@ -1,0 +1,65 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "CityClub pro",
+        "description": "Create the key on the pro site: Salle > Réglages > Clé de Home Assistant.",
+        "data": {
+          "url": "Pro site address",
+          "cle": "Home Assistant key"
+        }
+      },
+      "reauth_confirm": {
+        "title": "New key",
+        "description": "The site rejects the old key. Create a new one in Salle > Réglages and paste it here.",
+        "data": {
+          "cle": "Home Assistant key"
+        }
+      }
+    },
+    "error": {
+      "cle_refusee": "The site rejects this key.",
+      "injoignable": "The site does not respond.",
+      "https_requis": "The address must start with https://"
+    },
+    "abort": {
+      "already_configured": "This site is already linked.",
+      "reauth_successful": "New key saved."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Options",
+        "data": {
+          "entites": "Entities shown on the site's Salle page",
+          "avance": "Preheating before each screening"
+        },
+        "data_description": {
+          "entites": "Their state is sent to the site 10 seconds after each change.",
+          "avance": "The “Heating requested” sensor turns on this many minutes before a screening starts and off when it ends."
+        }
+      }
+    }
+  },
+  "entity": {
+    "calendar": {
+      "seances": {
+        "name": "Screenings"
+      }
+    },
+    "sensor": {
+      "prochaine_seance": {
+        "name": "Next screening"
+      },
+      "prochain_prechauffage": {
+        "name": "Next preheating"
+      }
+    },
+    "binary_sensor": {
+      "chauffage_demande": {
+        "name": "Heating requested"
+      }
+    }
+  }
+}
