@@ -1,0 +1,21 @@
+# Publie une version GitHub (lue par le Marketplace / HACS) quand le numéro de manifest.json change.
+name: Version
+on:
+  push:
+    branches: [main]
+    paths: [custom_components/cityclub_pro/manifest.json]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publier:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Créer la version si elle n'existe pas
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=$(jq -r .version custom_components/cityclub_pro/manifest.json)
+          if gh release view "v$V" >/dev/null 2>&1; then echo "v$V existe déjà"; exit 0; fi
+          gh release create "v$V" --target "$GITHUB_SHA" --title "$V" --generate-notes
