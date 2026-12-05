@@ -11,6 +11,7 @@ from __future__ import annotations
 import asyncio
 from datetime import timedelta
 import logging
+import time
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
@@ -77,6 +78,7 @@ class CoordinateurCP750(DataUpdateCoordinator[dict]):
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry, cp: CP750) -> None:
         super().__init__(hass, _LOGGER, config_entry=entry, name="CP750", update_interval=timedelta(seconds=30))
         self.cp = cp
+        self.mesures: dict = {}
 
     async def _async_update_data(self) -> dict:
         try:
@@ -91,13 +93,16 @@ class CoordinateurCP750(DataUpdateCoordinator[dict]):
 
     async def envoyer(self, texte: str) -> None:
         """Envoie une commande puis relit l'état aussitôt (le site attend la réponse pour afficher le vrai volume)."""
+        t0 = time.monotonic()
         try:
             await self.cp.commande(texte)
         except ErreurCP750 as err:
             _LOGGER.warning("CP750 : « %s » pas envoyé (%s)", texte, err)
             raise
+        t1 = time.monotonic()
         await asyncio.sleep(0.2)
         await self.async_refresh()
+        self.mesures = {"commande": round(t1 - t0, 2), "relecture": round(time.monotonic() - t1, 2)}
 
     async def volume(self, fader: int) -> None:
         await self.envoyer(f"cp750.sys.fader {max(0, min(100, int(fader)))}")

@@ -10,6 +10,7 @@ from __future__ import annotations
 import asyncio
 from datetime import timedelta
 import logging
+import time
 import re
 
 from homeassistant.config_entries import ConfigEntry
@@ -89,6 +90,7 @@ class CoordinateurMatrice(DataUpdateCoordinator[dict]):
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry, m: Matrice) -> None:
         super().__init__(hass, _LOGGER, config_entry=entry, name="Matrice HDMI", update_interval=timedelta(seconds=60))
         self.m = m
+        self.mesures: dict = {}
 
     async def _async_update_data(self) -> dict:
         try:
@@ -97,12 +99,15 @@ class CoordinateurMatrice(DataUpdateCoordinator[dict]):
             raise UpdateFailed(str(err)) from err
 
     async def envoyer(self, texte: str) -> None:
+        t0 = time.monotonic()
         try:
             await self.m.commande(texte, 0.3)
         except ErreurMatrice as err:
             _LOGGER.warning("Matrice : « %s » pas envoyé (%s)", texte, err)
             raise
+        t1 = time.monotonic()
         await self.async_refresh()
+        self.mesures = {"commande": round(t1 - t0, 2), "relecture": round(time.monotonic() - t1, 2)}
 
     async def choisir(self, sortie: str, entree: str) -> None:
         """sortie : hall, bar, salle, cabine ; entree : nom (« DIA SPOTIFY ») ou numéro (« 03 »)."""

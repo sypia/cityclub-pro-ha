@@ -155,7 +155,7 @@ async def _action_cp750(entry: EntreeCityClub, action: str) -> web.Response:
     except ErreurCP750:
         return web.json_response({"erreur": "Le CP750 ne répond pas."}, status=502)
     d = c.data or {}
-    return web.json_response({"fader": d.get("fader"), "entree": d.get("entree")})
+    return web.json_response({"fader": d.get("fader"), "entree": d.get("entree"), "mesures": c.mesures})
 
 
 async def _publier_webhook(hass: HomeAssistant, entry: EntreeCityClub, webhook_id: str) -> None:
@@ -228,7 +228,7 @@ async def _action_matrice(entry: EntreeCityClub, action: str) -> web.Response:
         return web.json_response({"erreur": "Entrée pas permise sur cette sortie."}, status=400)
     except ErreurMatrice:
         return web.json_response({"erreur": "La matrice ne répond pas."}, status=502)
-    return web.json_response({"sorties": c.data or {}})
+    return web.json_response({"sorties": c.data or {}, "mesures": c.mesures})
 
 
 def _pousser_appareils(hass: HomeAssistant, entry: EntreeCityClub) -> None:
