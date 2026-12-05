@@ -51,7 +51,7 @@ class CoordinateurSeances(DataUpdateCoordinator[list[Seance]]):
         self.actions = [a for a in d.get("actions", []) if isinstance(a, dict)]
         self.lecture = d.get("lecture") if isinstance(d.get("lecture"), dict) else None
         # pendant une lecture : relire chaque minute (pause, saut, fin) ; sinon toutes les 5 minutes
-        actif = bool(self.lecture and self.lecture.get("etat") in ("PLAY", "PAUSE"))
+        actif = bool(self.lecture and self.lecture.get("etat") in ("PLAY", "PAUSE", "PRET"))
         self.update_interval = timedelta(minutes=1 if actif else INTERVALLE_MINUTES)
         l: list[Seance] = []
         for s in d.get("seances", []):

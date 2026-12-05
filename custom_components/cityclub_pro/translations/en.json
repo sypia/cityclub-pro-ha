@@ -61,7 +61,8 @@
           "lecture": "Playing",
           "pause": "Paused",
           "arret": "Stopped",
-          "inconnu": "Unknown"
+          "inconnu": "Unknown",
+          "prete": "Ready"
         }
       },
       "debut_film": {

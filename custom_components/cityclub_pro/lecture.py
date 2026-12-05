@@ -10,15 +10,15 @@ from homeassistant.util import dt as dt_util
 
 from .entite import EntiteCityClub
 
-ETATS = {"PLAY": "lecture", "PAUSE": "pause", "STOP": "arret"}
+ETATS = {"PLAY": "lecture", "PRET": "prete", "PAUSE": "pause", "STOP": "arret"}
 
 
 class Lecture(EntiteCityClub, SensorEntity):
-    """En lecture, en pause, arrêté (ou inconnu si le relais ne donne plus de nouvelles)."""
+    """En lecture, prête (chargée, en pause avant le film), en pause, arrêté, ou inconnu si le relais ne donne plus de nouvelles."""
 
     _attr_translation_key = "lecture"
     _attr_device_class = SensorDeviceClass.ENUM
-    _attr_options = ["lecture", "pause", "arret", "inconnu"]
+    _attr_options = ["lecture", "prete", "pause", "arret", "inconnu"]
 
     @property
     def native_value(self) -> str:

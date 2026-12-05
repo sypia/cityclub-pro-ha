@@ -61,7 +61,8 @@
           "lecture": "En lecture",
           "pause": "En pause",
           "arret": "Arrêté",
-          "inconnu": "Inconnu"
+          "inconnu": "Inconnu",
+          "prete": "Prête"
         }
       },
       "debut_film": {
