@@ -193,7 +193,12 @@ def _suivre_entites(hass: HomeAssistant, entry: EntreeCityClub) -> None:
                 continue
             nom = str(e.attributes.get("friendly_name", eid))
             unite = e.attributes.get("unit_of_measurement")
-            etats[nom] = f"{e.state} {unite}" if unite else e.state
+            if eid.startswith("light.") and e.state in ("on", "off"):
+                # variateur (ex. Shelly 0-10 V d'une vanne) : son pourcentage plutôt que on/off
+                b = e.attributes.get("brightness") if e.state == "on" else 0
+                etats[nom] = f"{round((b or 0) * 100 / 255)} %" if b is not None else e.state
+            else:
+                etats[nom] = f"{e.state} {unite}" if unite else e.state
         try:
             await entry.runtime_data.site.envoyer(etats=etats)
         except ErreurSite as err:
