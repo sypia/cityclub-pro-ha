@@ -6,6 +6,8 @@
 - Chaque appui déclenche l'événement « cityclub_pro_action » (action, par, le), à utiliser
   dans une automatisation.
 - Envoie au site l'état de quelques entités choisies (température, chauffage…).
+- Pilote le processeur son Dolby CP750 en direct (volume, entrée), aussi depuis les boutons du site
+  (actions cp750_plus, cp750_moins, cp750_dcp, cp750_hdmi, cp750_volume_38…).
 """
 
 from __future__ import annotations
@@ -25,11 +27,12 @@ from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.helpers.event import async_call_later, async_track_state_change_event
 
 from .api import ErreurSite, SitePro
-from .const import CONF_CLE, CONF_ENTITES, CONF_URL, CONF_WEBHOOK_ID, DOMAIN, EVENEMENT_ACTION
+from .const import CONF_CLE, CONF_CP750, CONF_ENTITES, CONF_URL, CONF_WEBHOOK_ID, CP750_DEFAUT, CP750_PORT, DOMAIN, EVENEMENT_ACTION
 from .coordinator import CoordinateurSeances
+from .cp750 import CP750, CoordinateurCP750, ErreurCP750
 
 _LOGGER = logging.getLogger(__name__)
-PLATFORMS = [Platform.CALENDAR, Platform.SENSOR, Platform.BINARY_SENSOR]
+PLATFORMS = [Platform.CALENDAR, Platform.SENSOR, Platform.BINARY_SENSOR, Platform.NUMBER, Platform.SELECT, Platform.BUTTON]
 ACTION_VALIDE = re.compile(r"^[a-z0-9_]{1,40}$")
 
 
@@ -39,6 +42,7 @@ class Donnees:
 
     coordinateur: CoordinateurSeances
     site: SitePro
+    cp750: CoordinateurCP750 | None = None
     fin: list[Callable[[], None]] = field(default_factory=list)
 
 
@@ -51,14 +55,22 @@ async def async_setup_entry(hass: HomeAssistant, entry: EntreeCityClub) -> bool:
     coordinateur = CoordinateurSeances(hass, entry, site)
     await coordinateur.async_config_entry_first_refresh()
     entry.runtime_data = Donnees(coordinateur, site)
+    hote = str(entry.options.get(CONF_CP750, CP750_DEFAUT)).strip()
+    if hote:
+        h, _, p = hote.partition(":")   # « hôte » ou « hôte:port »
+        entry.runtime_data.cp750 = CoordinateurCP750(hass, entry, CP750(h, int(p) if p.isdigit() else CP750_PORT))
+        await entry.runtime_data.cp750.async_refresh()   # sans bloquer le démarrage si le CP750 ne répond pas
 
     # Webhook propre à l'intégration (identifiant créé à l'installation)
     webhook_id = entry.data.get(CONF_WEBHOOK_ID)
     if not webhook_id:
         webhook_id = webhook.async_generate_id()
         hass.config_entries.async_update_entry(entry, data={**entry.data, CONF_WEBHOOK_ID: webhook_id})
+    async def recevoir(hass: HomeAssistant, webhook_id: str, request: web.Request) -> web.Response:
+        return await _recevoir_action(hass, entry, request)
+
     webhook.async_register(
-        hass, DOMAIN, "CityClub pro", webhook_id, _recevoir_action, local_only=False, allowed_methods=["POST"]
+        hass, DOMAIN, "CityClub pro", webhook_id, recevoir, local_only=False, allowed_methods=["POST"]
     )
     entry.runtime_data.fin.append(lambda: webhook.async_unregister(hass, webhook_id))
     await _publier_webhook(hass, entry, webhook_id)
@@ -92,8 +104,8 @@ async def _options_changees(hass: HomeAssistant, entry: EntreeCityClub) -> None:
     await hass.config_entries.async_reload(entry.entry_id)
 
 
-async def _recevoir_action(hass: HomeAssistant, webhook_id: str, request: web.Request) -> web.Response:
-    """Appui sur un bouton de la page Salle : déclenche l'événement cityclub_pro_action."""
+async def _recevoir_action(hass: HomeAssistant, entry: EntreeCityClub, request: web.Request) -> web.Response:
+    """Appui sur un bouton de la page Salle : déclenche l'événement cityclub_pro_action (et pilote le CP750 si c'est une action cp750_…)."""
     try:
         d = await request.json()
     except ValueError:
@@ -104,7 +116,33 @@ async def _recevoir_action(hass: HomeAssistant, webhook_id: str, request: web.Re
     hass.bus.async_fire(
         EVENEMENT_ACTION, {"action": action, "par": str(d.get("par", ""))[:60], "le": d.get("le")}
     )
+    if action.startswith("cp750_"):
+        return await _action_cp750(entry, action)
     return web.Response(status=200)
+
+
+async def _action_cp750(entry: EntreeCityClub, action: str) -> web.Response:
+    """Actions du site pour le CP750 ; la réponse donne le volume et l'entrée après la commande."""
+    c = entry.runtime_data.cp750
+    if c is None:
+        return web.json_response({"erreur": "CP750 pas réglé dans l'intégration"}, status=503)
+    try:
+        if action == "cp750_plus":
+            await c.pas(1)
+        elif action == "cp750_moins":
+            await c.pas(-1)
+        elif action in ("cp750_dcp", "cp750_hdmi"):
+            await c.entree(action[6:].upper())
+        elif m := re.fullmatch(r"cp750_volume_(\d{1,3})", action):
+            await c.volume(int(m.group(1)))
+        elif action != "cp750_lire":
+            return web.json_response({"erreur": "action inconnue"}, status=400)
+        else:
+            await c.async_refresh()
+    except ErreurCP750:
+        return web.json_response({"erreur": "Le CP750 ne répond pas."}, status=502)
+    d = c.data or {}
+    return web.json_response({"fader": d.get("fader"), "entree": d.get("entree")})
 
 
 async def _publier_webhook(hass: HomeAssistant, entry: EntreeCityClub, webhook_id: str) -> None:

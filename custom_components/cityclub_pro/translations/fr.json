@@ -33,11 +33,13 @@
         "title": "Options",
         "data": {
           "entites": "Entités affichées sur la page Salle du site",
-          "avance": "Préchauffage avant chaque séance"
+          "avance": "Préchauffage avant chaque séance",
+          "cp750": "Adresse du processeur son CP750"
         },
         "data_description": {
           "entites": "Leur état est envoyé au site 10 secondes après chaque changement.",
-          "avance": "Le capteur « Chauffage demandé » s'allume ce nombre de minutes avant le début d'une séance et s'éteint à la fin."
+          "avance": "Le capteur « Chauffage demandé » s'allume ce nombre de minutes avant le début d'une séance et s'éteint à la fin.",
+          "cp750": "Adresse IP du Dolby CP750 (port 61408). Vide : pas de pilotage du son."
         }
       }
     }
@@ -78,6 +80,28 @@
     "binary_sensor": {
       "chauffage_demande": {
         "name": "Chauffage demandé"
+      }
+    },
+    "number": {
+      "volume": {
+        "name": "Volume"
+      }
+    },
+    "select": {
+      "entree": {
+        "name": "Entrée",
+        "state": {
+          "DCP": "DCP",
+          "HDMI": "HDMI"
+        }
+      }
+    },
+    "button": {
+      "volume_plus": {
+        "name": "Volume +"
+      },
+      "volume_moins": {
+        "name": "Volume −"
       }
     }
   }

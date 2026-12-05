@@ -21,6 +21,17 @@ Aucun secret n'est dans ce dépôt : l'adresse du site et la clé sont saisies d
 
 Home Assistant Cloud doit être connecté pour que les boutons arrivent. Le site garde l'adresse IP d'où Home Assistant l'appelle : c'est ainsi qu'il sait qui est au cinéma.
 
+## Son : Dolby CP750
+
+L'intégration pilote le CP750 en direct, en TCP (port 61408), sans Node-RED :
+
+- appareil « CP750 » : Volume (0 à 10), Entrée (DCP ou HDMI), boutons Volume + et Volume − (0,1 par appui) ;
+- relecture toutes les 30 secondes, et juste après chaque commande ;
+- adresse réglable dans les options de l'intégration (10.112.217.16 par défaut, vide pour couper) ;
+- les boutons du site (actions `cp750_plus`, `cp750_moins`, `cp750_dcp`, `cp750_hdmi`, `cp750_volume_38`) sont exécutés directement.
+
+Désactiver le flux Node-RED du CP750 en même temps : le CP750 n'a peut-être pas envie de deux clients à la fois.
+
 ## Exemples d'automatisations
 
 Bouton de test : notification sur le téléphone (remplacer `notify.mobile_app_ton_telephone` par le service de ton téléphone).

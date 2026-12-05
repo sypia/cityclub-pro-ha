@@ -33,11 +33,13 @@
         "title": "Options",
         "data": {
           "entites": "Entities shown on the site's Salle page",
-          "avance": "Preheating before each screening"
+          "avance": "Preheating before each screening",
+          "cp750": "CP750 sound processor address"
         },
         "data_description": {
           "entites": "Their state is sent to the site 10 seconds after each change.",
-          "avance": "The “Heating requested” sensor turns on this many minutes before a screening starts and off when it ends."
+          "avance": "The “Heating requested” sensor turns on this many minutes before a screening starts and off when it ends.",
+          "cp750": "IP address of the Dolby CP750 (port 61408). Empty: no sound control."
         }
       }
     }
@@ -78,6 +80,28 @@
     "binary_sensor": {
       "chauffage_demande": {
         "name": "Heating requested"
+      }
+    },
+    "number": {
+      "volume": {
+        "name": "Volume"
+      }
+    },
+    "select": {
+      "entree": {
+        "name": "Input",
+        "state": {
+          "DCP": "DCP",
+          "HDMI": "HDMI"
+        }
+      }
+    },
+    "button": {
+      "volume_plus": {
+        "name": "Volume up"
+      },
+      "volume_moins": {
+        "name": "Volume down"
       }
     }
   }
