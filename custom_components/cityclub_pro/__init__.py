@@ -11,6 +11,9 @@
 - Pilote la matrice HDMI (une entrée par sortie : hall, bar, salle, cabine ; préréglage 1),
   aussi depuis le site (actions matrice_hall_03, matrice_preset…).
 - Envoie au site le volume, l'entrée du son et les sorties de la matrice dès qu'ils changent.
+- Lit le TMS en direct sur le réseau de la cabine, si son adresse et son compte sont réglés (tms.py) :
+  état de lecture toutes les 30 s (réglable) et liste des CPL toutes les 15 min, transmis au site.
+  Remplace les relais du Mac mini. Le bouton « Relire le TMS » de la page Copies envoie l'action tms_relire.
 """
 
 from __future__ import annotations
@@ -31,9 +34,11 @@ from homeassistant.helpers.event import async_call_later, async_track_state_chan
 
 from .api import ErreurSite, SitePro
 from .const import CONF_CLE, CONF_CP750, CONF_ENTITES, CONF_URL, CONF_WEBHOOK_ID, CP750_DEFAUT, CP750_PORT, CONF_MATRICE, MATRICE_DEFAUT, MATRICE_PORT, DOMAIN, EVENEMENT_ACTION
+from .const import CONF_TMS, CONF_TMS_COMPTE, CONF_TMS_LECTURE, CONF_TMS_LISTE, CONF_TMS_MDP, TMS_LECTURE_DEFAUT, TMS_LISTE_DEFAUT
 from .coordinator import CoordinateurSeances
 from .cp750 import CP750, CoordinateurCP750, ErreurCP750
 from .matrice import SORTIES, CoordinateurMatrice, ErreurMatrice, Matrice
+from .tms import TMS, RelaisTMS
 
 _LOGGER = logging.getLogger(__name__)
 PLATFORMS = [Platform.CALENDAR, Platform.SENSOR, Platform.BINARY_SENSOR, Platform.NUMBER, Platform.SELECT, Platform.BUTTON]
@@ -48,6 +53,7 @@ class Donnees:
     site: SitePro
     cp750: CoordinateurCP750 | None = None
     matrice: CoordinateurMatrice | None = None
+    relais: RelaisTMS | None = None
     fin: list[Callable[[], None]] = field(default_factory=list)
 
 
@@ -70,6 +76,17 @@ async def async_setup_entry(hass: HomeAssistant, entry: EntreeCityClub) -> bool:
         h, _, p = hote.partition(":")
         entry.runtime_data.matrice = CoordinateurMatrice(hass, entry, Matrice(h, int(p) if p.isdigit() else MATRICE_PORT))
         await entry.runtime_data.matrice.async_refresh()
+    o = entry.options
+    if str(o.get(CONF_TMS, "")).strip() and o.get(CONF_TMS_COMPTE) and o.get(CONF_TMS_MDP):
+        relais = RelaisTMS(
+            hass, TMS(hass, str(o[CONF_TMS]), str(o[CONF_TMS_COMPTE]), str(o[CONF_TMS_MDP])), site, coordinateur.maj_lecture,
+            int(o.get(CONF_TMS_LECTURE, TMS_LECTURE_DEFAUT)), int(o.get(CONF_TMS_LISTE, TMS_LISTE_DEFAUT)),
+        )
+        coordinateur.lecture_locale = True
+        coordinateur.lecture = None
+        entry.runtime_data.relais = relais
+        relais.demarrer()
+        entry.runtime_data.fin.append(relais.arreter)
 
     # Webhook propre à l'intégration (identifiant créé à l'installation)
     webhook_id = entry.data.get(CONF_WEBHOOK_ID)
@@ -131,6 +148,13 @@ async def _recevoir_action(hass: HomeAssistant, entry: EntreeCityClub, request: 
         return await _action_cp750(entry, action)
     if action.startswith("matrice_"):
         return await _action_matrice(entry, action)
+    if action == "tms_relire":
+        r = entry.runtime_data.relais
+        if r is None:
+            return web.json_response({"erreur": "Le TMS n'est pas réglé dans l'intégration Home Assistant."}, status=503)
+        # la liste prend quelques secondes : on répond tout de suite, le site la reçoit dès qu'elle est lue
+        entry.async_create_background_task(hass, r.lire_liste(), "cityclub_pro_tms_liste")
+        return web.json_response({"ok": True})
     return web.Response(status=200)
 
 

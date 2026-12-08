@@ -35,13 +35,23 @@
           "entites": "Entities shown on the site's Salle page",
           "avance": "Preheating before each screening",
           "cp750": "CP750 sound processor address",
-          "matrice": "HDMI matrix address"
+          "matrice": "HDMI matrix address",
+          "tms": "Adresse du TMS",
+          "tms_compte": "Compte du TMS (consultation)",
+          "tms_mdp": "Mot de passe du TMS",
+          "tms_lecture": "Lecture de l'état du TMS",
+          "tms_liste": "Lecture de la liste des CPL"
         },
         "data_description": {
           "entites": "Their state is sent to the site 10 seconds after each change.",
           "avance": "The “Heating requested” sensor turns on this many minutes before a screening starts and off when it ends.",
           "cp750": "IP address of the Dolby CP750 (port 61408). Empty: no sound control.",
-          "matrice": "IP address of the matrix (Telnet, port 23). Empty: no control."
+          "matrice": "IP address of the matrix (Telnet, port 23). Empty: no control.",
+          "tms": "Adresse IP du TMS CinemaNext sur le réseau de la cabine. Vide, ou sans compte : la lecture en cours vient du site (relais du Mac mini).",
+          "tms_compte": "Compte en consultation seule, le même que celui des relais du Mac mini.",
+          "tms_mdp": "Laisse vide pour garder le mot de passe déjà enregistré.",
+          "tms_lecture": "Intervalle entre deux lectures de la lecture en cours (capteurs Lecture, Début du film, Générique, Fin).",
+          "tms_liste": "Intervalle entre deux envois de la liste des CPL au site (page Copies). Le bouton « Relire le TMS » de la page Copies la relit tout de suite."
         }
       }
     }
@@ -77,6 +87,9 @@
       },
       "fin_lecture": {
         "name": "Playback end"
+      },
+      "liste_cpl": {
+        "name": "Liste des CPL du TMS"
       }
     },
     "binary_sensor": {

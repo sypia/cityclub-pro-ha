@@ -14,7 +14,7 @@ from . import EntreeCityClub
 from .const import AVANCE_DEFAUT, CONF_AVANCE
 from .coordinator import Seance
 from .entite import EntiteCityClub
-from .lecture import HeureLecture, Lecture
+from .lecture import HeureLecture, Lecture, ListeCpl
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: EntreeCityClub, ajouter: AddEntitiesCallback) -> None:
@@ -25,6 +25,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: EntreeCityClub, ajouter:
         Lecture(c, "lecture"), HeureLecture(c, "debut_film", "debut_film"),
         HeureLecture(c, "generique", "generique"), HeureLecture(c, "fin_lecture", "fin"),
     ])
+    if entry.runtime_data.relais:   # TMS lu par l'intégration
+        ajouter([ListeCpl(c, "liste_cpl", entry.runtime_data.relais)])
 
 
 def blocs_chauffage(seances: list[Seance], avance: int) -> list[tuple[datetime, datetime]]:

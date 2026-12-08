@@ -39,7 +39,13 @@ class CoordinateurSeances(DataUpdateCoordinator[list[Seance]]):
         )
         self.site = site
         self.actions: list[dict[str, str]] = []
-        self.lecture: dict[str, Any] | None = None   # lecture en cours sur le serveur de la salle (TMS via le site)
+        self.lecture: dict[str, Any] | None = None   # lecture en cours sur le serveur de la salle
+        self.lecture_locale = False   # vrai quand l'intégration lit le TMS elle-même : le site ne la remplace plus
+
+    def maj_lecture(self, lecture: dict[str, Any] | None) -> None:
+        """Lecture lue directement sur le TMS : les capteurs se mettent à jour sans attendre le site."""
+        self.lecture = lecture
+        self.async_update_listeners()
 
     async def _async_update_data(self) -> list[Seance]:
         try:
@@ -49,10 +55,11 @@ class CoordinateurSeances(DataUpdateCoordinator[list[Seance]]):
         except ErreurSite as err:
             raise UpdateFailed(f"Site pro injoignable : {err}") from err
         self.actions = [a for a in d.get("actions", []) if isinstance(a, dict)]
-        self.lecture = d.get("lecture") if isinstance(d.get("lecture"), dict) else None
-        # pendant une lecture : relire chaque minute (pause, saut, fin) ; sinon toutes les 5 minutes
-        actif = bool(self.lecture and self.lecture.get("etat") in ("PLAY", "PAUSE", "PRET"))
-        self.update_interval = timedelta(minutes=1 if actif else INTERVALLE_MINUTES)
+        if not self.lecture_locale:
+            self.lecture = d.get("lecture") if isinstance(d.get("lecture"), dict) else None
+            # pendant une lecture : relire chaque minute (pause, saut, fin) ; sinon toutes les 5 minutes
+            actif = bool(self.lecture and self.lecture.get("etat") in ("PLAY", "PAUSE", "PRET"))
+            self.update_interval = timedelta(minutes=1 if actif else INTERVALLE_MINUTES)
         l: list[Seance] = []
         for s in d.get("seances", []):
             debut = dt_util.parse_datetime(str(s.get("debut", "")))
