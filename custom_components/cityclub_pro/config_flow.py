@@ -1,4 +1,4 @@
-"""Installation (adresse du site + clé) et options (entités affichées sur le site, avance du chauffage, CP750, matrice, TMS)."""
+"""Installation (adresse du site + clé) et options (entités affichées sur le site, CP750, matrice, TMS)."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from homeassistant.core import callback
 from homeassistant.helpers import selector
 
 from .api import ErreurCle, ErreurSite, SitePro
-from .const import AVANCE_DEFAUT, CONF_AVANCE, CONF_CLE, CONF_CP750, CONF_ENTITES, CONF_MATRICE, CONF_URL, CP750_DEFAUT, MATRICE_DEFAUT, DOMAIN, URL_DEFAUT
+from .const import CONF_CLE, CONF_CP750, CONF_ENTITES, CONF_MATRICE, CONF_URL, CP750_DEFAUT, MATRICE_DEFAUT, DOMAIN, URL_DEFAUT
 from .const import CONF_TMS, CONF_TMS_COMPTE, CONF_TMS_LECTURE, CONF_TMS_LISTE, CONF_TMS_MDP, TMS_DEFAUT, TMS_LECTURE_DEFAUT, TMS_LISTE_DEFAUT
 
 
@@ -75,7 +75,7 @@ class FluxCityClub(ConfigFlow, domain=DOMAIN):
 
 
 class OptionsCityClub(OptionsFlow):
-    """Options : entités montrées sur la page Salle, avance du chauffage."""
+    """Options : entités montrées sur la page Salle, CP750, matrice, TMS."""
 
     async def async_step_init(self, saisie: dict[str, Any] | None = None) -> ConfigFlowResult:
         if saisie is not None:
@@ -91,9 +91,6 @@ class OptionsCityClub(OptionsFlow):
         schema = vol.Schema({
             vol.Optional(CONF_ENTITES, default=o.get(CONF_ENTITES, [])): selector.EntitySelector(
                 selector.EntitySelectorConfig(multiple=True)
-            ),
-            vol.Required(CONF_AVANCE, default=o.get(CONF_AVANCE, AVANCE_DEFAUT)): selector.NumberSelector(
-                selector.NumberSelectorConfig(min=0, max=360, step=5, unit_of_measurement="min", mode=selector.NumberSelectorMode.BOX)
             ),
             vol.Optional(CONF_CP750, description={"suggested_value": o.get(CONF_CP750, CP750_DEFAUT)}): str,
             vol.Optional(CONF_MATRICE, description={"suggested_value": o.get(CONF_MATRICE, MATRICE_DEFAUT)}): str,

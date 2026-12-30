@@ -33,7 +33,6 @@
         "title": "Options",
         "data": {
           "entites": "Entities shown on the site's Salle page",
-          "avance": "Preheating before each screening",
           "cp750": "CP750 sound processor address",
           "matrice": "HDMI matrix address",
           "tms": "Adresse du TMS",
@@ -44,7 +43,6 @@
         },
         "data_description": {
           "entites": "Their state is sent to the site 10 seconds after each change.",
-          "avance": "The “Heating requested” sensor turns on this many minutes before a screening starts and off when it ends.",
           "cp750": "IP address of the Dolby CP750 (port 61408). Empty: no sound control.",
           "matrice": "IP address of the matrix (Telnet, port 23). Empty: no control.",
           "tms": "Adresse IP du TMS CinemaNext sur le réseau de la cabine. Vide, ou sans compte : la lecture en cours vient du site (relais du Mac mini).",
@@ -93,6 +91,12 @@
       }
     },
     "binary_sensor": {
+      "mode_seance": {
+        "name": "Session mode"
+      },
+      "projecteur_hall": {
+        "name": "Lobby projector"
+      },
       "chauffage_demande": {
         "name": "Heating requested"
       }
@@ -100,6 +104,12 @@
     "number": {
       "volume": {
         "name": "Volume"
+      },
+      "avance": {
+        "name": "Before the session"
+      },
+      "apres": {
+        "name": "After the session"
       }
     },
     "select": {

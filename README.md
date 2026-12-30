@@ -4,7 +4,10 @@ Intégration qui relie Home Assistant au site pro du Cinéma CityClub (outil **S
 
 - **Séances** : calendrier des 7 prochains jours (privées comprises), lu sur le site toutes les 5 minutes.
 - **Prochaine séance** : capteur horodaté, avec titre, billets vendus, jauge, rubriques et séance privée en attributs.
-- **Chauffage demandé** : capteur allumé de « début − avance » jusqu'à la fin de chaque séance (les séances rapprochées sont fusionnées). L'avance se règle dans les options (90 minutes par défaut).
+- **Sans Internet** : les séances des 7 prochains jours sont gardées sur le disque. Si le site ne répond plus, tout continue avec elles, aussi après un redémarrage ; seuls les billets vendus ne bougent plus (attribut `hors_ligne`).
+- **Mode séance** (`binary_sensor.mode_seance`) : allumé de « début − avant » à « fin + après », avec le titre et les spectateurs en attributs. Les minutes se règlent sur l'appareil CityClub (120 avant, 30 après au départ).
+- **Projecteur hall** (`binary_sensor.projecteur_hall`) : allumé 30 min avant la séance, éteint 5 min après le début, rallumé 30 min après la fin. Film et concert : 1 h avant, pendant toute la séance, 1 h 30 après.
+- **Chauffage demandé** : comme « Mode séance », mais s'arrête à la fin de la séance.
 - **Prochain préchauffage** : début de la prochaine période de chauffage.
 - **Boutons de la page Salle** : l'intégration crée son propre webhook. Avec Home Assistant Cloud (Nabu Casa), elle crée son adresse publique et l'envoie au site. Chaque appui déclenche l'événement `cityclub_pro_action`.
 - **États sur le site** : les entités choisies dans les options sont affichées sur la page Salle.

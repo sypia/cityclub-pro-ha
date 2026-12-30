@@ -33,7 +33,6 @@
         "title": "Options",
         "data": {
           "entites": "Entités affichées sur la page Salle du site",
-          "avance": "Préchauffage avant chaque séance",
           "cp750": "Adresse du processeur son CP750",
           "matrice": "Adresse de la matrice HDMI",
           "tms": "Adresse du TMS",
@@ -44,7 +43,6 @@
         },
         "data_description": {
           "entites": "Leur état est envoyé au site 10 secondes après chaque changement.",
-          "avance": "Le capteur « Chauffage demandé » s'allume ce nombre de minutes avant le début d'une séance et s'éteint à la fin.",
           "cp750": "Adresse IP du Dolby CP750 (port 61408). Vide : pas de pilotage du son.",
           "matrice": "Adresse IP de la matrice (Telnet, port 23). Vide : pas de pilotage.",
           "tms": "Adresse IP du TMS CinemaNext sur le réseau de la cabine. Vide, ou sans compte : la lecture en cours vient du site (relais du Mac mini).",
@@ -93,6 +91,12 @@
       }
     },
     "binary_sensor": {
+      "mode_seance": {
+        "name": "Mode séance"
+      },
+      "projecteur_hall": {
+        "name": "Projecteur hall"
+      },
       "chauffage_demande": {
         "name": "Chauffage demandé"
       }
@@ -100,6 +104,12 @@
     "number": {
       "volume": {
         "name": "Volume"
+      },
+      "avance": {
+        "name": "Avant la séance"
+      },
+      "apres": {
+        "name": "Après la séance"
       }
     },
     "select": {

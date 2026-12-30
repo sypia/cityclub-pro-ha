@@ -1,6 +1,7 @@
 """CityClub pro : séances du site pro dans Home Assistant, et boutons de la page Salle.
 
-- Lit les séances sur le site (salle/ha.php) toutes les 5 minutes.
+- Lit les séances sur le site (salle/ha.php) toutes les 5 minutes et les garde en mémoire : sans Internet, tout continue.
+- Dit s'il y a une séance (chauffage, ventilation…) et si le projecteur du hall doit être allumé (remplace Node-RED).
 - Crée son propre webhook. Avec Home Assistant Cloud (Nabu Casa), crée son adresse publique
   et l'envoie au site : les boutons de la page Salle arrivent ici sans rien recopier.
 - Chaque appui déclenche l'événement « cityclub_pro_action » (action, par, le), à utiliser
@@ -35,7 +36,7 @@ from homeassistant.helpers.event import async_call_later, async_track_state_chan
 from .api import ErreurSite, SitePro
 from .const import CONF_CLE, CONF_CP750, CONF_ENTITES, CONF_URL, CONF_WEBHOOK_ID, CP750_DEFAUT, CP750_PORT, CONF_MATRICE, MATRICE_DEFAUT, MATRICE_PORT, DOMAIN, EVENEMENT_ACTION
 from .const import CONF_TMS, CONF_TMS_COMPTE, CONF_TMS_LECTURE, CONF_TMS_LISTE, CONF_TMS_MDP, TMS_LECTURE_DEFAUT, TMS_LISTE_DEFAUT
-from .coordinator import CoordinateurSeances
+from .coordinator import CoordinateurSeances, memoire
 from .cp750 import CP750, CoordinateurCP750, ErreurCP750
 from .matrice import SORTIES, CoordinateurMatrice, ErreurMatrice, Matrice
 from .tms import TMS, RelaisTMS
@@ -117,7 +118,8 @@ async def async_unload_entry(hass: HomeAssistant, entry: EntreeCityClub) -> bool
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    """Supprime l'adresse publique du webhook quand l'intégration est retirée."""
+    """Supprime la mémoire et l'adresse publique du webhook quand l'intégration est retirée."""
+    await memoire(hass, entry.entry_id).async_remove()
     webhook_id = entry.data.get(CONF_WEBHOOK_ID)
     if webhook_id and "cloud" in hass.config.components:
         from homeassistant.components import cloud  # noqa: PLC0415
