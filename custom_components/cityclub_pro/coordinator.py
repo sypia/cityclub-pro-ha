@@ -69,6 +69,7 @@ class CoordinateurSeances(DataUpdateCoordinator[list[Seance]]):
         self.hors_ligne = False                          # vrai quand on travaille avec la mémoire
         self.avance = AVANCE_DEFAUT
         self.apres = APRES_DEFAUT
+        self.force_fin: datetime | None = None           # heure de fin de la séance forcée (climat.py)
         self.actions: list[dict[str, str]] = []
         self.lecture: dict[str, Any] | None = None   # lecture en cours sur le serveur de la salle
         self.lecture_locale = False   # vrai quand l'intégration lit le TMS elle-même : le site ne la remplace plus
@@ -86,10 +87,12 @@ class CoordinateurSeances(DataUpdateCoordinator[list[Seance]]):
             self.lu = dt_util.parse_datetime(str(m.get("lu", "")))
         self.avance = int(m.get("avance", AVANCE_DEFAUT))
         self.apres = int(m.get("apres", APRES_DEFAUT))
+        self.force_fin = dt_util.parse_datetime(str(m.get("force_fin") or ""))
 
     async def _enregistrer(self) -> None:
         await self._memoire.async_save({
             "seances": self._brut, "lu": self.lu.isoformat() if self.lu else None, "avance": self.avance, "apres": self.apres,
+            "force_fin": self.force_fin.isoformat() if self.force_fin else None,
         })
 
     async def regler(self, nom: str, minutes: int) -> None:
@@ -97,6 +100,12 @@ class CoordinateurSeances(DataUpdateCoordinator[list[Seance]]):
         setattr(self, nom, minutes)
         await self._enregistrer()
         self.async_update_listeners()
+
+    async def regler_fin(self, fin: datetime | None) -> None:
+        """Garde l'heure de fin de la séance forcée."""
+        if fin != self.force_fin:
+            self.force_fin = fin
+            await self._enregistrer()
 
     def _de_memoire(self, raison: str) -> list[Seance]:
         """Le site ne répond pas : on continue avec les dernières séances connues."""

@@ -22,7 +22,6 @@ class EntiteCP750(CoordinatorEntity[CoordinateurCP750]):
             name="CP750",
             manufacturer="Dolby",
             model="CP750",
-            via_device=(DOMAIN, entry_id),
         )
 
 
@@ -38,5 +37,4 @@ class EntiteMatrice(CoordinatorEntity):
             identifiers={(DOMAIN, f"{entry_id}_matrice")},
             name="Matrice HDMI",
             model="Matrice HDMI",
-            via_device=(DOMAIN, entry_id),
         )

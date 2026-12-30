@@ -11,6 +11,7 @@
   (actions cp750_plus, cp750_moins, cp750_dcp, cp750_hdmi, cp750_volume_38…).
 - Pilote la matrice HDMI (une entrée par sortie : hall, bar, salle, cabine ; préréglage 1),
   aussi depuis le site (actions matrice_hall_03, matrice_preset…).
+- Règle le chauffage de la salle depuis le site : température des séances, séance forcée avec heure de fin (climat.py).
 - Envoie au site le volume, l'entrée du son et les sorties de la matrice dès qu'ils changent.
 - Lit le TMS en direct sur le réseau de la cabine, si son adresse et son compte sont réglés (tms.py) :
   état de lecture toutes les 30 s (réglable) et liste des CPL toutes les 15 min, transmis au site.
@@ -34,6 +35,7 @@ from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.helpers.event import async_call_later, async_track_state_change_event
 
 from .api import ErreurSite, SitePro
+from .climat import Climat, ErreurClimat
 from .const import CONF_CLE, CONF_CP750, CONF_ENTITES, CONF_URL, CONF_WEBHOOK_ID, CP750_DEFAUT, CP750_PORT, CONF_MATRICE, MATRICE_DEFAUT, MATRICE_PORT, DOMAIN, EVENEMENT_ACTION
 from .const import CONF_TMS, CONF_TMS_COMPTE, CONF_TMS_LECTURE, CONF_TMS_LISTE, CONF_TMS_MDP, TMS_LECTURE_DEFAUT, TMS_LISTE_DEFAUT
 from .coordinator import CoordinateurSeances, memoire
@@ -55,6 +57,7 @@ class Donnees:
     cp750: CoordinateurCP750 | None = None
     matrice: CoordinateurMatrice | None = None
     relais: RelaisTMS | None = None
+    climat: Climat | None = None
     fin: list[Callable[[], None]] = field(default_factory=list)
 
 
@@ -77,6 +80,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: EntreeCityClub) -> bool:
         h, _, p = hote.partition(":")
         entry.runtime_data.matrice = CoordinateurMatrice(hass, entry, Matrice(h, int(p) if p.isdigit() else MATRICE_PORT))
         await entry.runtime_data.matrice.async_refresh()
+    entry.runtime_data.climat = Climat(hass, coordinateur)
     o = entry.options
     if str(o.get(CONF_TMS, "")).strip() and o.get(CONF_TMS_COMPTE) and o.get(CONF_TMS_MDP):
         relais = RelaisTMS(
@@ -107,6 +111,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: EntreeCityClub) -> bool:
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     _suivre_entites(hass, entry)   # après les plateformes : leurs entités existent déjà
     _pousser_appareils(hass, entry)
+    entry.runtime_data.climat.demarrer()
+    entry.runtime_data.fin.append(entry.runtime_data.climat.arreter)
     return True
 
 
@@ -150,6 +156,8 @@ async def _recevoir_action(hass: HomeAssistant, entry: EntreeCityClub, request: 
         return await _action_cp750(entry, action)
     if action.startswith("matrice_"):
         return await _action_matrice(entry, action)
+    if action.startswith("climat_"):
+        return await _action_climat(entry, action)
     if action == "tms_relire":
         r = entry.runtime_data.relais
         if r is None:
@@ -182,6 +190,20 @@ async def _action_cp750(entry: EntreeCityClub, action: str) -> web.Response:
         return web.json_response({"erreur": "Le CP750 ne répond pas."}, status=502)
     d = c.data or {}
     return web.json_response({"fader": d.get("fader"), "entree": d.get("entree"), "mesures": c.mesures})
+
+
+async def _action_climat(entry: EntreeCityClub, action: str) -> web.Response:
+    """Actions du site pour le chauffage ; la réponse donne l'état après la commande."""
+    c = entry.runtime_data.climat
+    if c is None or c.data is None:
+        return web.json_response({"erreur": "Le thermostat ne répond pas."}, status=503)
+    try:
+        if not await c.executer(action):
+            return web.json_response({"erreur": "action inconnue"}, status=400)
+    except ErreurClimat as err:
+        _LOGGER.warning("Chauffage : %s", err)
+        return web.json_response({"erreur": "Le chauffage n'a pas accepté la commande."}, status=502)
+    return web.json_response({"climat": c.data})
 
 
 async def _publier_webhook(hass: HomeAssistant, entry: EntreeCityClub, webhook_id: str) -> None:
@@ -263,7 +285,7 @@ async def _action_matrice(entry: EntreeCityClub, action: str) -> web.Response:
 
 
 def _pousser_appareils(hass: HomeAssistant, entry: EntreeCityClub) -> None:
-    """Envoie au site le son et la matrice dès qu'ils changent (réglés en cabine, dans l'appli ou depuis le site)."""
+    """Envoie au site le son, la matrice et le chauffage dès qu'ils changent (réglés en cabine, dans l'appli ou depuis le site)."""
     deja: dict[str, Any] = {}
 
     def suivre(nom: str, coord: Any) -> None:
@@ -284,6 +306,21 @@ def _pousser_appareils(hass: HomeAssistant, entry: EntreeCityClub) -> None:
         entry.runtime_data.fin.append(coord.async_add_listener(maj))
         maj()
 
+    def climat() -> None:
+        d = entry.runtime_data.climat.data
+        if d is None or deja.get("climat") == d:
+            return
+
+        async def envoyer() -> None:
+            try:
+                await entry.runtime_data.site.envoyer(climat=d)
+                deja["climat"] = d   # noté seulement si le site l'a reçu : sinon renvoyé au prochain changement
+            except ErreurSite as err:
+                _LOGGER.debug("Chauffage pas envoyé au site : %s", err)
+
+        entry.async_create_background_task(hass, envoyer(), "cityclub_pro_climat")
+
+    entry.runtime_data.climat.ecouteurs.append(climat)
     if entry.runtime_data.cp750:
         suivre("son", entry.runtime_data.cp750)
     if entry.runtime_data.matrice:

@@ -25,6 +25,13 @@ Aucun secret n'est dans ce dépôt : l'adresse du site et la clé sont saisies d
 
 Home Assistant Cloud doit être connecté pour que les boutons arrivent. Le site garde l'adresse IP d'où Home Assistant l'appelle : c'est ainsi qu'il sait qui est au cinéma.
 
+## Chauffage
+
+La carte Climat de la page Salle règle le chauffage (actions `climat_cible_215`, `climat_force`, `climat_force_1700`, `climat_auto`, `climat_lire`) :
+
+- température des séances : préréglage « confort » de `climate.thermostat_cinema`, gardée jusqu'au prochain changement ;
+- séance forcée : `input_boolean.mode_seance_force`, avec une heure de fin facultative, gardée sur le disque (elle s'applique aussi sans Internet ou après un redémarrage).
+
 ## Son : Dolby CP750
 
 L'intégration pilote le CP750 en direct, en TCP (port 61408), sans Node-RED :
